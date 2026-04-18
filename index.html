@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalem Cloud — Game Hosting</title>
+  <meta name="description" content="Hosting game premium: Minecraft, FiveM, SA:MP & lebih. Ryzen 9 7950X, NVMe Gen4, Anti-DDoS 2.5Tb/s." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#08080A; --card:#0E0F12; --border:rgba(255,255,255,0.07);
+      --cyan:#00F2FF; --violet:#8B5CF6; --mist:#E2E8F0; --muted:#64748B;
+      --font:'Space Grotesk',sans-serif; --mono:'JetBrains Mono',monospace;
+    }
+    html { scroll-behavior:smooth; background:var(--bg); }
+    body { font-family:var(--font); background:var(--bg); color:var(--mist); overflow-x:hidden; font-size:18px; line-height:1.7; }
+    ::selection { background:rgba(0,242,255,0.22); color:#fff; }
+    ::-webkit-scrollbar { width:5px; } ::-webkit-scrollbar-track { background:var(--bg); } ::-webkit-scrollbar-thumb { background:rgba(0,242,255,0.3); }
+
+    /* UTILITY */
+    .container { max-width:1380px; margin:0 auto; padding:0 48px; }
+    @media(max-width:768px){ .container{ padding:0 20px; } }
+    .label { font-family:var(--mono); font-size:10px; letter-spacing:0.25em; text-transform:uppercase; color:var(--cyan); display:flex; align-items:center; gap:12px; }
+    .label::before { content:''; display:inline-block; width:36px; height:1px; background:var(--cyan); }
+    .sec-title { font-size:clamp(2.2rem,5.5vw,4.5rem); font-weight:800; letter-spacing:-0.04em; line-height:0.9; color:#fff; margin-top:18px; }
+    .sec-title .dim { color:var(--muted); } .sec-title .ac { color:var(--cyan); text-shadow:0 0 40px rgba(0,242,255,0.4); }
+    .reveal { opacity:0; transform:translateY(28px); transition:opacity 0.7s ease,transform 0.7s ease; }
+    .reveal.visible { opacity:1; transform:translateY(0); }
+    .ping-wrap { position:relative; width:8px; height:8px; flex-shrink:0; }
+    .ping-dot { position:absolute; inset:0; border-radius:50%; background:var(--cyan); }
+    .ping-ring { position:absolute; inset:-3px; border-radius:50%; border:1px solid var(--cyan); opacity:0.6; animation:pingAnim 2s ease infinite; }
+    @keyframes pingAnim { 0%{transform:scale(1);opacity:.6} 100%{transform:scale(2.4);opacity:0} }
+
+    /* ── NAV ── */
+    nav { position:fixed; top:0; left:0; right:0; z-index:100; height:64px; display:flex; align-items:center; transition:background .4s,border-color .4s; border-bottom:1px solid transparent; }
+    nav.scrolled { background:rgba(5,5,8,.92); backdrop-filter:blur(20px); border-color:rgba(139,92,246,.2); }
+    .nav-in { max-width:1440px; margin:0 auto; padding:0 32px; width:100%; display:flex; align-items:center; gap:0; }
+    @media(max-width:768px){ .nav-in{ padding:0 16px; } }
+    .logo-a { display:flex; align-items:center; gap:12px; text-decoration:none; margin-right:36px; flex-shrink:0; }
+    .logo-text-wrap { line-height:1.1; }
+    .logo-name { font-size:16px; font-weight:800; color:#fff; letter-spacing:-0.02em; }
+    .logo-sub { font-family:var(--mono); font-size:8px; letter-spacing:.3em; text-transform:uppercase; color:var(--violet); }
+    /* Nav links — center fill */
+    .nav-links { display:flex; gap:0; list-style:none; flex:1; }
+    .nav-links li a { font-size:13px; font-weight:500; color:rgba(255,255,255,.65); text-decoration:none; padding:0 18px; height:64px; display:flex; align-items:center; gap:6px; position:relative; transition:color .2s; white-space:nowrap; }
+    .nav-links li a:hover { color:#fff; }
+    .nav-links li a::after { content:''; position:absolute; bottom:0; left:18px; right:18px; height:2px; background:var(--cyan); transform:scaleX(0); transition:transform .3s; }
+    .nav-links li a:hover::after { transform:scaleX(1); }
+    .nav-links li a svg { opacity:.5; }
+    .nav-right { display:flex; align-items:center; gap:12px; margin-left:auto; flex-shrink:0; }
+    .btn-o { font-size:13px; font-weight:700; color:var(--cyan); padding:9px 20px; border:1px solid rgba(0,242,255,.4); background:rgba(0,242,255,.06); text-decoration:none; cursor:pointer; transition:all .2s; display:inline-block; }
+    .btn-o:hover { background:rgba(0,242,255,.14); border-color:var(--cyan); }
+    /* Dashboard style button */
+    .btn-dash { font-size:13px; font-weight:700; color:#fff; padding:10px 22px; background:linear-gradient(135deg,var(--violet),#7C3AED); text-decoration:none; cursor:pointer; transition:all .2s; display:inline-flex; align-items:center; gap:8px; clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%); }
+    .btn-dash:hover { background:linear-gradient(135deg,#9d6ff5,#8B5CF6); transform:translateY(-1px); }
+    .hamburger { display:none; background:none; border:none; cursor:pointer; flex-direction:column; gap:5px; padding:4px; margin-left:12px; }
+    .hamburger span { display:block; width:22px; height:2px; background:#fff; }
+    .mob-menu { display:none; }
+    @media(max-width:1000px){
+      .nav-links { display:none; }
+      .hamburger { display:flex; }
+      .mob-menu.open { display:flex; flex-direction:column; gap:0; background:rgba(5,5,8,.98); border-bottom:1px solid rgba(139,92,246,.2); position:fixed; top:64px; left:0; right:0; z-index:99; }
+      .mob-menu a { padding:14px 20px; font-size:15px; color:var(--mist); text-decoration:none; border-bottom:1px solid var(--border); }
+    }
+    @media(max-width:640px){ .nav-right .btn-o { display:none; } }
+
+    /* ── HERO — HeppyCloud style ── */
+    #hero { min-height:100vh; display:flex; flex-direction:column; position:relative; overflow:hidden; padding:0; }
+
+    /* Minecraft screenshot background */
+    .hero-mc-bg { position:absolute; inset:0; background:url('https://images.unsplash.com/photo-1649780263538-c3b83cae1c6e?w=1600&q=80') center/cover no-repeat; }
+    .hero-mc-bg::after { content:''; position:absolute; inset:0; background:linear-gradient(to right, rgba(5,5,8,.92) 40%, rgba(5,5,8,.4) 70%, rgba(5,5,8,.7) 100%); }
+    .hero-mc-bg2 { position:absolute; inset:0; background:linear-gradient(to bottom, rgba(5,5,8,.3) 0%, transparent 30%, transparent 60%, rgba(5,5,8,.95) 100%); }
+    /* Cyan tech corner frame on right */
+    .hero-frame { position:absolute; right:48px; top:50%; transform:translateY(-50%); width:420px; height:340px; pointer-events:none; }
+    .hero-frame::before { content:''; position:absolute; top:0; right:0; width:60px; height:60px; border-top:2px solid var(--cyan); border-right:2px solid var(--cyan); }
+    .hero-frame::after { content:''; position:absolute; bottom:0; left:0; width:60px; height:60px; border-bottom:2px solid var(--cyan); border-left:2px solid var(--cyan); }
+    @media(max-width:900px){ .hero-frame{ display:none; } }
+
+    /* Main hero content area */
+    .hero-body { flex:1; display:flex; align-items:center; position:relative; z-index:2; padding:80px 48px 0; }
+    @media(max-width:768px){ .hero-body{ padding:80px 20px 0; } }
+    .hero-left { max-width:600px; flex-shrink:0; }
+    .hero-right { position:absolute; right:32px; bottom:0; width:500px; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; }
+    @media(max-width:900px){ .hero-right{ display:none; } }
+
+    /* Big title like reference */
+    .hero-big-title { font-size:clamp(4rem,10vw,9rem); font-weight:900; line-height:.88; letter-spacing:-.03em; color:#fff; animation:fadeUp .7s ease both; text-transform:uppercase; }
+    .hero-big-title .line2 { color:var(--cyan); text-shadow:0 0 40px rgba(0,242,255,.5),0 0 80px rgba(0,242,255,.2); display:block; }
+
+    /* Low latency badge */
+    .hero-latency { display:inline-flex; align-items:center; gap:10px; margin:28px 0 24px; animation:fadeUp .7s .15s ease both; }
+    .hero-latency-icon { width:28px; height:20px; border:1.5px solid var(--cyan); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .hero-latency-icon span { width:10px; height:10px; background:var(--cyan); clip-path:polygon(50% 0%,100% 100%,0% 100%); display:block; }
+    .hero-latency-txt { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--cyan); letter-spacing:.12em; text-transform:uppercase; }
+    .hero-latency-cursor { width:2px; height:16px; background:var(--cyan); animation:blink 1s step-end infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .hero-desc { font-size:16px; color:rgba(255,255,255,.65); line-height:1.7; max-width:480px; margin-bottom:32px; animation:fadeUp .7s .25s ease both; }
+
+    /* Hero CTA row */
+    .hero-cta { display:flex; flex-wrap:wrap; gap:12px; animation:fadeUp .7s .35s ease both; }
+    .btn-p { display:inline-flex; align-items:center; gap:10px; padding:14px 28px; font-size:14px; font-weight:700; background:linear-gradient(135deg,var(--violet),#6D28D9); color:#fff; text-decoration:none; transition:all .3s; clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%); }
+    .btn-p:hover { background:linear-gradient(135deg,#9d6ff5,#7C3AED); transform:translateY(-2px); box-shadow:0 0 30px rgba(139,92,246,.5); }
+    .btn-g { display:inline-flex; align-items:center; gap:8px; padding:14px 28px; font-size:14px; font-weight:600; border:1px solid rgba(0,242,255,.4); color:var(--cyan); text-decoration:none; transition:all .3s; background:rgba(0,242,255,.05); }
+    .btn-g:hover { background:rgba(0,242,255,.12); border-color:var(--cyan); }
+    /* Discord button */
+    .btn-discord { display:inline-flex; align-items:center; gap:10px; padding:14px 28px; font-size:14px; font-weight:700; background:#5865F2; color:#fff; text-decoration:none; transition:all .3s; border:none; cursor:pointer; }
+    .btn-discord:hover { background:#4752c4; transform:translateY(-1px); box-shadow:0 0 30px rgba(88,101,242,.4); }
+
+    /* Characters on right — bigger, standing at bottom */
+    .hero-chars-right { display:flex; align-items:flex-end; gap:-10px; filter:drop-shadow(0 20px 40px rgba(0,0,0,.6)); position:relative; z-index:2; }
+    .hero-chars-right svg { flex-shrink:0; }
+
+    /* KalemCloud logo mark — large, behind characters */
+    .hero-logo-bg { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:1; pointer-events:none; }
+
+    /* Bottom badge strip */
+    .hero-strip { position:relative; z-index:2; background:rgba(5,5,8,.75); border-top:1px solid rgba(139,92,246,.2); backdrop-filter:blur(12px); padding:0 48px; }
+    @media(max-width:768px){ .hero-strip{ padding:0 20px; } }
+    .hero-strip-in { max-width:1440px; margin:0 auto; display:flex; align-items:center; gap:0; flex-wrap:wrap; }
+    .hsbadge { display:flex; align-items:center; gap:10px; padding:18px 32px 18px 0; font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:rgba(255,255,255,.6); border-right:1px solid var(--border); margin-right:32px; }
+    .hsbadge:last-child { border-right:none; margin-right:0; }
+    .hsbadge svg { color:var(--cyan); flex-shrink:0; }
+    @media(max-width:600px){ .hsbadge{ padding:14px 20px 14px 0; margin-right:20px; font-size:10px; } }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+    .hstat { padding:22px 28px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); text-align:left; }
+    .hstat-k { font-family:var(--mono); font-size:10px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+    .hstat-v { font-size:21px; font-weight:700; color:#fff; }
+
+    /* ── GAME SELECTOR ── */
+    #game-select { padding:120px 0; border-top:1px solid var(--border); }
+    .game-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:48px; }
+    @media(max-width:1000px){ .game-grid{ grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:520px){ .game-grid{ grid-template-columns:1fr; } }
+    .game-card { border:1px solid var(--border); padding:32px 24px; cursor:pointer; position:relative; overflow:hidden; transition:all .3s; display:flex; flex-direction:column; align-items:center; text-align:center; gap:16px; background:rgba(14,15,18,.4); }
+    .game-card::before { content:''; position:absolute; top:0; left:0; right:100%; height:2px; transition:right .4s ease; }
+    .game-card.mc::before { background:var(--cyan); }
+    .game-card.fivem::before { background:#FF6B35; }
+    .game-card.samp::before { background:#F59E0B; }
+    .game-card.other::before { background:var(--violet); }
+    .game-card:hover::before { right:0; }
+    .game-card:hover { background:rgba(14,15,18,.8); transform:translateY(-4px); }
+    .game-card.active { border-color:rgba(0,242,255,.5); background:rgba(0,242,255,.05); transform:translateY(-4px); }
+    .game-card.active.fivem { border-color:rgba(255,107,53,.5); background:rgba(255,107,53,.05); }
+    .game-card.active.samp { border-color:rgba(245,158,11,.5); background:rgba(245,158,11,.05); }
+    .game-card.active.other { border-color:rgba(139,92,246,.5); background:rgba(139,92,246,.05); }
+    .game-icon { width:64px; height:64px; display:flex; align-items:center; justify-content:center; border-radius:4px; }
+    .game-name { font-size:20px; font-weight:700; color:#fff; }
+    .game-desc { font-size:13px; color:var(--muted); line-height:1.5; }
+    .game-tag { font-family:var(--mono); font-size:9px; letter-spacing:.2em; text-transform:uppercase; padding:3px 10px; border:1px solid var(--border); color:var(--muted); }
+    .game-card.active .game-tag { border-color:var(--cyan); color:var(--cyan); }
+    .game-select-hint { text-align:center; margin-top:32px; font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+
+    /* ── PLANS ── */
+    #plans { padding:100px 0 140px; border-top:1px solid var(--border); }
+    .plans-hdr { display:flex; align-items:flex-end; justify-content:space-between; gap:40px; flex-wrap:wrap; margin-bottom:64px; }
+    .plans-desc { max-width:380px; color:var(--muted); font-size:15px; line-height:1.7; }
+    .plans-game-label { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border:1px solid var(--border); background:rgba(14,15,18,.6); font-family:var(--mono); font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--cyan); margin-top:12px; }
+    .plans-grid { display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--border); border-left:1px solid var(--border); }
+    @media(max-width:1100px){ .plans-grid{ grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:560px){ .plans-grid{ grid-template-columns:1fr; } }
+    .pc { border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:36px 28px; display:flex; flex-direction:column; position:relative; overflow:hidden; transition:background .3s; }
+    .pc:hover { background:rgba(0,242,255,.02); }
+    .pc.feat { border-color:rgba(0,242,255,.4); background:rgba(0,242,255,.025); }
+    .pc-badge { position:absolute; top:-1px; left:50%; transform:translateX(-50%); font-family:var(--mono); font-size:9px; letter-spacing:.25em; text-transform:uppercase; padding:4px 14px; background:var(--cyan); color:#08080A; font-weight:700; white-space:nowrap; }
+    .pc-tier { font-family:var(--mono); font-size:10px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted); }
+    .pc-name { font-size:26px; font-weight:700; color:#fff; margin:8px 0 6px; }
+    .pc-tag { font-size:13px; color:var(--muted); min-height:36px; line-height:1.5; }
+    .pc-price { margin:24px 0; display:flex; align-items:baseline; gap:6px; }
+    .pc-pv { font-size:44px; font-weight:800; color:#fff; letter-spacing:-.04em; }
+    .pc-pu { font-family:var(--mono); font-size:11px; color:var(--muted); }
+    .pbar { margin-bottom:14px; }
+    .pbar-hd { display:flex; justify-content:space-between; margin-bottom:5px; }
+    .pbar-lbl { font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+    .pbar-val { font-family:var(--mono); font-size:11px; color:#fff; font-weight:500; }
+    .pbar-t { height:2px; background:rgba(255,255,255,.07); overflow:hidden; }
+    .pbar-f { height:100%; background:linear-gradient(to right,var(--cyan),var(--violet)); }
+    .xray { max-height:0; overflow:hidden; opacity:0; transition:max-height .5s ease,opacity .4s; }
+    .pc:hover .xray { max-height:110px; opacity:1; }
+    .xray-in { margin:14px 0; padding:12px 14px; border:1px solid rgba(0,242,255,.2); background:rgba(0,242,255,.04); font-family:var(--mono); font-size:11px; color:var(--muted); }
+    .xray-t { font-size:9px; letter-spacing:.25em; text-transform:uppercase; color:var(--cyan); margin-bottom:7px; }
+    .xr { margin-bottom:3px; }
+    .pc-feats { list-style:none; flex:1; margin:14px 0 22px; display:flex; flex-direction:column; gap:9px; }
+    .pc-feats li { display:flex; gap:9px; font-size:13px; color:var(--muted); align-items:flex-start; }
+    .pc-feats li::before { content:'✓'; color:var(--cyan); font-size:12px; margin-top:2px; flex-shrink:0; }
+    .pc-btn { display:block; width:100%; padding:13px; text-align:center; font-size:13px; font-weight:600; cursor:pointer; background:#5865F2; color:#fff; transition:all .3s; text-decoration:none; border:none; }
+    .pc-btn:hover { background:#4752c4; box-shadow:0 0 24px rgba(88,101,242,.4); }
+    .pc-btn.pr { background:var(--cyan); color:#08080A; }
+    .pc-btn.pr:hover { box-shadow:0 0 28px rgba(0,242,255,.3); background:var(--cyan); }
+    .plans-note { margin-top:20px; text-align:center; font-family:var(--mono); font-size:10px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted); }
+
+    /* ── PERFORMANCE ── */
+    #performance { padding:140px 0; border-top:1px solid var(--border); position:relative; overflow:hidden; }
+    .perf-bg { position:absolute; inset:0; background:radial-gradient(ellipse 70% 60% at 80% 50%,rgba(0,242,255,.07),transparent 70%); }
+    .mtr-grid { display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--border); border-left:1px solid var(--border); }
+    @media(max-width:900px){ .mtr-grid{ grid-template-columns:repeat(2,1fr); } }
+    .mc { border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:40px 32px; transition:background .3s; }
+    .mc:hover { background:rgba(0,242,255,.025); }
+    .mc-icon { width:26px; height:26px; color:var(--cyan); margin-bottom:28px; }
+    .mc-lbl { font-family:var(--mono); font-size:10px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+    .mc-val { display:flex; align-items:baseline; gap:4px; margin-bottom:14px; }
+    .mc-n { font-size:50px; font-weight:800; color:#fff; letter-spacing:-.04em; }
+    .mc-u { font-family:var(--mono); font-size:13px; color:var(--cyan); font-weight:600; }
+    .mc-d { font-size:13px; color:var(--muted); line-height:1.6; }
+
+    /* ── FEATURES ── */
+    #features { padding:140px 0; border-top:1px solid var(--border); }
+    .feat-grid { display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--border); border-left:1px solid var(--border); }
+    @media(max-width:900px){ .feat-grid{ grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:520px){ .feat-grid{ grid-template-columns:1fr; } }
+    .fc { border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:44px 36px; position:relative; overflow:hidden; transition:background .3s; }
+    .fc::before { content:''; position:absolute; top:0; left:0; right:100%; height:1px; background:var(--cyan); transition:right .5s ease; }
+    .fc:hover::before { right:0; } .fc:hover { background:rgba(14,15,18,.7); }
+    .fc-n { font-family:var(--mono); font-size:10px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted); margin-bottom:28px; }
+    .fc-icon { width:26px; height:26px; color:var(--cyan); margin-bottom:24px; }
+    .fc-name { font-size:20px; font-weight:700; color:#fff; margin-bottom:10px; }
+    .fc-desc { font-size:14px; color:var(--muted); line-height:1.7; }
+
+    /* ── TESTIMONI ── */
+    #testimoni { padding:140px 0; border-top:1px solid var(--border); position:relative; overflow:hidden; }
+    #testimoni::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 60% 50% at 30% 60%,rgba(139,92,246,.07),transparent 70%); }
+    .testi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:px; border-top:1px solid var(--border); border-left:1px solid var(--border); margin-top:48px; }
+    @media(max-width:900px){ .testi-grid{ grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:560px){ .testi-grid{ grid-template-columns:1fr; } }
+    .testi-card { border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:36px 32px; position:relative; transition:background .3s; }
+    .testi-card:hover { background:rgba(14,15,18,.7); }
+    .testi-stars { display:flex; gap:4px; margin-bottom:20px; }
+    .testi-stars span { color:#F59E0B; font-size:16px; }
+    .testi-text { font-size:15px; color:var(--mist); line-height:1.7; font-style:italic; margin-bottom:24px; }
+    .testi-text::before { content:'"'; font-size:40px; color:var(--cyan); opacity:.4; line-height:0; vertical-align:-16px; margin-right:4px; }
+    .testi-author { display:flex; align-items:center; gap:12px; }
+    .testi-avatar { width:40px; height:40px; border-radius:2px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#fff; flex-shrink:0; }
+    .testi-name { font-size:14px; font-weight:700; color:#fff; }
+    .testi-role { font-family:var(--mono); font-size:10px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+    .testi-game-tag { position:absolute; top:20px; right:20px; font-family:var(--mono); font-size:9px; letter-spacing:.2em; padding:3px 8px; border:1px solid var(--border); color:var(--muted); }
+
+    /* ── FAQ ── */
+    #faq { padding:140px 0; border-top:1px solid var(--border); }
+    .faq-grid { display:grid; grid-template-columns:5fr 7fr; gap:80px; align-items:start; }
+    @media(max-width:860px){ .faq-grid{ grid-template-columns:1fr; gap:48px; } }
+    .faq-list { border-top:1px solid var(--border); }
+    .faq-item { border-bottom:1px solid var(--border); }
+    .faq-q { width:100%; display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:22px 0; text-align:left; cursor:pointer; background:none; border:none; color:#fff; font-family:var(--font); }
+    .faq-ql { display:flex; gap:18px; align-items:flex-start; }
+    .faq-num { font-family:var(--mono); font-size:11px; color:var(--muted); padding-top:2px; flex-shrink:0; }
+    .faq-txt { font-size:15px; font-weight:600; color:#fff; line-height:1.4; }
+    .faq-ico { width:18px; height:18px; flex-shrink:0; color:var(--cyan); transition:transform .3s; margin-top:3px; }
+    .faq-item.open .faq-ico { transform:rotate(45deg); }
+    .faq-a { max-height:0; overflow:hidden; transition:max-height .5s ease,opacity .4s; opacity:0; }
+    .faq-item.open .faq-a { max-height:200px; opacity:1; }
+    .faq-ai { padding:0 0 22px 40px; font-size:14px; color:var(--muted); line-height:1.7; }
+
+    /* ── CTA ── */
+    #cta { padding:160px 0; border-top:1px solid var(--border); text-align:center; position:relative; overflow:hidden; }
+    #cta::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 50% 60% at 50% 50%,rgba(0,242,255,.11),transparent 70%); }
+    .cta-tl { position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(to right,transparent,var(--cyan),transparent); }
+    .cta-in { position:relative; }
+    .cta-h { font-size:clamp(3rem,9vw,7.5rem); font-weight:800; letter-spacing:-.05em; line-height:.87; color:#fff; }
+    .cta-h span { display:block; color:var(--cyan); text-shadow:0 0 60px rgba(0,242,255,.5); }
+    .cta-sub { margin:32px auto 0; max-width:500px; font-size:17px; color:var(--muted); line-height:1.7; }
+    .cta-btns { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; margin-top:44px; }
+    .cta-ft { margin-top:72px; font-family:var(--mono); font-size:10px; letter-spacing:.3em; text-transform:uppercase; color:var(--muted); }
+
+    /* ── FOOTER ── */
+    footer { border-top:1px solid var(--border); }
+    .footer-in { padding:72px 0 36px; }
+    .footer-grid { display:grid; grid-template-columns:4fr 2fr 2fr 2fr 2fr; gap:48px; }
+    @media(max-width:900px){ .footer-grid{ grid-template-columns:1fr 1fr; } }
+    @media(max-width:480px){ .footer-grid{ grid-template-columns:1fr; } }
+    .fb-logo { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+    .fb-name { font-size:16px; font-weight:700; color:#fff; }
+    .fb-sub { font-family:var(--mono); font-size:9px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+    .fb p { font-size:14px; color:var(--muted); line-height:1.7; max-width:280px; }
+    .fb-status { display:flex; align-items:center; gap:8px; margin-top:20px; font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+    .fcol-t { font-family:var(--mono); font-size:10px; letter-spacing:.25em; text-transform:uppercase; color:var(--cyan); margin-bottom:18px; }
+    .flinks { list-style:none; display:flex; flex-direction:column; gap:11px; }
+    .flinks a { font-size:14px; color:var(--muted); text-decoration:none; transition:color .2s; } .flinks a:hover { color:#fff; }
+    .footer-bot { margin-top:52px; padding-top:22px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+
+    /* LOGO STYLE — like reference image: violet brand mark + cyan tech frame */
+    .logo-mark-wrap { position:relative; width:52px; height:52px; flex-shrink:0; }
+    /* Corner bracket frame (like in reference image) */
+    .logo-frame { position:absolute; inset:0; }
+    .logo-svg-mark { position:relative; z-index:1; width:52px; height:52px; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <div class="nav-in">
+    <!-- LOGO -->
+    <a href="#" class="logo-a">
+      <svg width="36" height="36" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 12 L2 2 L12 2" stroke="#00F2FF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M40 2 L50 2 L50 12" stroke="#00F2FF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M2 40 L2 50 L12 50" stroke="#00F2FF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M50 40 L50 50 L40 50" stroke="#00F2FF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="14" y="10" width="8" height="26" rx="4" fill="#8B5CF6"/>
+        <rect x="30" y="10" width="8" height="26" rx="4" fill="#8B5CF6"/>
+        <path d="M18 19 Q26 9 34 19" stroke="#8B5CF6" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+        <path d="M18 29 Q26 40 34 29" stroke="#7C3AED" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.75"/>
+        <circle cx="26" cy="6" r="2.2" fill="#00F2FF"/>
+      </svg>
+      <div class="logo-text-wrap">
+        <div class="logo-name">KALEM CLOUD</div>
+        <div class="logo-sub">— GAME HOSTING —</div>
+      </div>
+    </a>
+
+    <!-- Nav links -->
+    <ul class="nav-links">
+      <li><a href="#game-select">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Minecraft
+      </a></li>
+      <li><a href="#game-select">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/></svg>
+        Game
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </a></li>
+      <li><a href="#features">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+        Layanan Lain
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </a></li>
+      <li><a href="#testimoni">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        Perusahaan
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </a></li>
+      <li><a href="#faq">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/></svg>
+        Dukungan
+      </a></li>
+    </ul>
+
+    <div class="nav-right">
+      <span style="font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.5);display:flex;align-items:center;gap:6px">
+        <span style="font-size:15px">🇮🇩</span> ID
+      </span>
+      <a href="https://discord.gg/kalemcloud" target="_blank" class="btn-dash">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        DASHBOARD
+      </a>
+    </div>
+
+    <button class="hamburger" onclick="toggleMob()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="mob-menu" id="mobMenu">
+    <a href="#game-select" onclick="closeMob()">Pilih Game</a>
+    <a href="#plans" onclick="closeMob()">Paket Hosting</a>
+    <a href="#performance" onclick="closeMob()">Performa</a>
+    <a href="#testimoni" onclick="closeMob()">Testimoni</a>
+    <a href="#faq" onclick="closeMob()">FAQ</a>
+    <a href="https://discord.gg/kalemcloud" target="_blank" style="color:var(--cyan)">💬 Discord</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <!-- Minecraft world background image -->
+  <div class="hero-mc-bg"></div>
+  <div class="hero-mc-bg2"></div>
+
+  <!-- Cyan corner frame (right side) -->
+  <div class="hero-frame"></div>
+
+  <!-- Main content split: text left, characters right -->
+  <div class="hero-body">
+    <div class="hero-left">
+      <!-- Big title -->
+      <h1 class="hero-big-title">
+        GAME<br/>
+        <span class="line2">HOSTING</span>
+      </h1>
+
+      <!-- Low latency badge -->
+      <div class="hero-latency">
+        <div class="hero-latency-icon"><span></span></div>
+        <span class="hero-latency-txt">Latensi Rendah</span>
+        <div class="hero-latency-cursor"></div>
+      </div>
+
+      <p class="hero-desc">
+        Selamat datang di Kalem Cloud, infrastruktur hosting game generasi terbaru untuk performa tanpa batas. Kami menghadirkan solusi hosting server game dengan latensi rendah dan uptime maksimal.
+      </p>
+
+      <div class="hero-cta">
+        <a href="#game-select" class="btn-p">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          Pilih Game Hosting
+        </a>
+        <a href="https://discord.gg/kalemcloud" target="_blank" class="btn-g">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.102 18.079.114 18.1.132 18.113a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+          Discord
+        </a>
+      </div>
+    </div>
+
+    <!-- Right side: big logo mark + pixel characters -->
+    <div class="hero-right">
+
+      <!-- Pixel art Minecraft characters -->
+      <div class="hero-chars-right">
+        <!-- Steve waving -->
+        <svg width="90" height="120" viewBox="0 0 56 72" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="0" width="28" height="28" fill="#C68642"/>
+          <rect x="18" y="10" width="5" height="5" fill="#4A3520"/>
+          <rect x="33" y="10" width="5" height="5" fill="#4A3520"/>
+          <rect x="21" y="18" width="14" height="4" fill="#8B4513"/>
+          <rect x="10" y="30" width="36" height="22" fill="#4A90D9"/>
+          <!-- Left arm raised/waving -->
+          <rect x="0" y="20" width="10" height="22" fill="#4A90D9" transform="rotate(-30 5 20)"/>
+          <rect x="46" y="30" width="10" height="22" fill="#4A90D9"/>
+          <rect x="10" y="54" width="16" height="18" fill="#2C5282"/>
+          <rect x="30" y="54" width="16" height="18" fill="#2C5282"/>
+        </svg>
+        <!-- Girl character -->
+        <svg width="82" height="115" viewBox="0 0 52 70" xmlns="http://www.w3.org/2000/svg">
+          <rect x="13" y="0" width="26" height="26" fill="#C68642"/>
+          <rect x="13" y="0" width="26" height="8" fill="#8B4513"/>
+          <rect x="13" y="0" width="5" height="14" fill="#8B4513"/>
+          <rect x="16" y="16" width="4" height="5" fill="#4A3520"/>
+          <rect x="32" y="16" width="4" height="5" fill="#4A3520"/>
+          <rect x="10" y="28" width="32" height="20" fill="#E67E22"/>
+          <rect x="2" y="28" width="8" height="18" fill="#E67E22"/>
+          <rect x="42" y="28" width="8" height="18" fill="#E67E22"/>
+          <rect x="10" y="50" width="14" height="20" fill="#795548"/>
+          <rect x="28" y="50" width="14" height="20" fill="#795548"/>
+        </svg>
+        <!-- Steve with beard -->
+        <svg width="96" height="128" viewBox="0 0 56 72" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="0" width="28" height="28" fill="#A0785A"/>
+          <rect x="14" y="14" width="28" height="14" fill="#8B6340"/>
+          <rect x="18" y="8" width="5" height="5" fill="#3A2510"/>
+          <rect x="33" y="8" width="5" height="5" fill="#3A2510"/>
+          <rect x="10" y="30" width="36" height="22" fill="#6D4C41"/>
+          <rect x="0" y="30" width="10" height="22" fill="#6D4C41"/>
+          <rect x="46" y="30" width="10" height="22" fill="#6D4C41"/>
+          <rect x="10" y="54" width="16" height="18" fill="#4E342E"/>
+          <rect x="30" y="54" width="16" height="18" fill="#3D2B27"/>
+        </svg>
+        <!-- Alex slim -->
+        <svg width="76" height="110" viewBox="0 0 52 70" xmlns="http://www.w3.org/2000/svg">
+          <rect x="13" y="0" width="26" height="26" fill="#C68642"/>
+          <rect x="13" y="0" width="26" height="7" fill="#1565C0"/>
+          <rect x="16" y="14" width="4" height="5" fill="#4A3520"/>
+          <rect x="32" y="14" width="4" height="5" fill="#4A3520"/>
+          <rect x="10" y="28" width="32" height="20" fill="#00BCD4"/>
+          <rect x="2" y="28" width="8" height="18" fill="#00BCD4"/>
+          <rect x="42" y="28" width="8" height="18" fill="#00BCD4"/>
+          <rect x="10" y="50" width="14" height="20" fill="#37474F"/>
+          <rect x="28" y="50" width="14" height="20" fill="#37474F"/>
+        </svg>
+        <!-- Small kid -->
+        <svg width="55" height="75" viewBox="0 0 52 70" xmlns="http://www.w3.org/2000/svg">
+          <rect x="13" y="0" width="26" height="26" fill="#C68642"/>
+          <rect x="17" y="9" width="5" height="5" fill="#4A3520"/>
+          <rect x="30" y="9" width="5" height="5" fill="#4A3520"/>
+          <rect x="20" y="18" width="12" height="3" fill="#8B4513"/>
+          <rect x="10" y="28" width="32" height="18" fill="#558B2F"/>
+          <rect x="2" y="28" width="8" height="16" fill="#558B2F"/>
+          <rect x="42" y="28" width="8" height="16" fill="#558B2F"/>
+          <rect x="10" y="48" width="14" height="18" fill="#1B5E20"/>
+          <rect x="28" y="48" width="14" height="18" fill="#1B5E20"/>
+        </svg>
+        <!-- Creeper -->
+        <svg width="78" height="105" viewBox="0 0 52 68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="0" width="36" height="32" fill="#3D9B3D"/>
+          <rect x="12" y="8" width="8" height="8" fill="#1A1A1A"/>
+          <rect x="32" y="8" width="8" height="8" fill="#1A1A1A"/>
+          <rect x="18" y="18" width="16" height="4" fill="#1A1A1A"/>
+          <rect x="14" y="22" width="6" height="6" fill="#1A1A1A"/>
+          <rect x="32" y="22" width="6" height="6" fill="#1A1A1A"/>
+          <rect x="12" y="34" width="28" height="20" fill="#3D9B3D"/>
+          <rect x="8" y="56" width="14" height="12" fill="#2D7A2D"/>
+          <rect x="30" y="56" width="14" height="12" fill="#2D7A2D"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom badge strip -->
+  <div class="hero-strip">
+    <div class="hero-strip-in">
+      <div class="hsbadge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Infrastruktur High-End
+      </div>
+      <div class="hsbadge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Proteksi DDoS Global
+      </div>
+      <div class="hsbadge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        Layanan Support 24/7
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GAME SELECTOR -->
+<section id="game-select">
+  <div class="container">
+    <div class="reveal">
+      <div class="label">§ 01 · Pilih Game</div>
+      <h2 class="sec-title">Hosting untuk<br/><span class="ac">game favorit kamu.</span></h2>
+      <p style="color:var(--muted);font-size:15px;margin-top:16px;max-width:500px">Pilih game yang ingin kamu hosting — kami akan tampilkan paket terbaik untuk kebutuhanmu.</p>
+    </div>
+    <div class="game-grid reveal">
+      <div class="game-card mc active" onclick="selectGame('mc',this)">
+        <div class="game-icon" style="background:rgba(0,200,100,.1);border:1px solid rgba(0,200,100,.2)">
+          <!-- Minecraft grass block pixel art -->
+          <svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="20" fill="#5D9E3C"/><rect y="20" width="44" height="24" fill="#8B6914"/><rect x="2" y="0" width="6" height="4" fill="#7BC950"/><rect x="10" y="1" width="4" height="3" fill="#7BC950"/><rect x="20" y="0" width="8" height="5" fill="#7BC950"/><rect x="32" y="1" width="6" height="3" fill="#7BC950"/><rect x="4" y="22" width="6" height="6" fill="#A0762A"/><rect x="14" y="26" width="8" height="5" fill="#7A5A1E"/><rect x="26" y="22" width="10" height="8" fill="#A0762A"/></svg>
+        </div>
+        <div class="game-name">Minecraft</div>
+        <div class="game-desc">Java &amp; Bedrock. Vanilla, modpack, SMP, network server.</div>
+        <div class="game-tag">TERSEDIA</div>
+      </div>
+      <div class="game-card fivem" onclick="selectGame('fivem',this)">
+        <div class="game-icon" style="background:rgba(255,107,53,.1);border:1px solid rgba(255,107,53,.2)">
+          <svg width="44" height="44" viewBox="0 0 44 44"><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-size="26" font-weight="900" fill="#FF6B35" font-family="Arial">5M</text></svg>
+        </div>
+        <div class="game-name">FiveM</div>
+        <div class="game-desc">GTA V roleplay server. Txadmin, resource manager, slot tinggi.</div>
+        <div class="game-tag" style="border-color:rgba(255,107,53,.3);color:#FF6B35">TERSEDIA</div>
+      </div>
+      <div class="game-card samp" onclick="selectGame('samp',this)">
+        <div class="game-icon" style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)">
+          <svg width="44" height="44" viewBox="0 0 44 44"><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-size="18" font-weight="900" fill="#F59E0B" font-family="Arial">SA:MP</text></svg>
+        </div>
+        <div class="game-name">SA:MP</div>
+        <div class="game-desc">San Andreas Multiplayer. Gamemode kustom, plugin, SA-MP 0.3.x.</div>
+        <div class="game-tag" style="border-color:rgba(245,158,11,.3);color:#F59E0B">TERSEDIA</div>
+      </div>
+      <div class="game-card other" onclick="selectGame('other',this)">
+        <div class="game-icon" style="background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.2)">
+          <svg width="44" height="44" viewBox="0 0 44 44" fill="none"><rect x="8" y="8" width="28" height="28" rx="4" stroke="#8B5CF6" stroke-width="2"/><path d="M22 14v16M14 22h16" stroke="#8B5CF6" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+        <div class="game-name">Game Lainnya</div>
+        <div class="game-desc">Rust, ARK, Valheim, CS2, Garry's Mod &amp; masih banyak lagi.</div>
+        <div class="game-tag" style="border-color:rgba(139,92,246,.3);color:#8B5CF6">TERSEDIA</div>
+      </div>
+    </div>
+    <p class="game-select-hint reveal" id="gameHint">Klik game di atas untuk melihat paket hosting yang sesuai ↓</p>
+  </div>
+</section>
+
+<!-- PLANS -->
+<section id="plans">
+  <div class="container">
+    <div class="plans-hdr reveal">
+      <div>
+        <div class="label">§ 02 · Paket Hosting</div>
+        <h2 class="sec-title">Pilih Paket.<br/><span class="dim">Langsung Main.</span></h2>
+        <div class="plans-game-label" id="plansGameLabel">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/></svg>
+          <span id="plansGameName">Minecraft</span>
+        </div>
+      </div>
+      <p class="plans-desc">Hover tiap paket untuk X-Ray hardware. Klik "Beli Sekarang" → langsung ke Discord kami untuk proses order.</p>
+    </div>
+    <div class="plans-grid reveal" id="plansGrid">
+      <!-- DIRT -->
+      <div class="pc">
+        <div class="pc-tier">PAKET · 001</div><div class="pc-name">Dirt</div>
+        <div class="pc-tag" id="pt1">Realm kecil &amp; eksperimen plugin dasar.</div>
+        <div class="pc-price"><span class="pc-pv">Rp25K</span><span class="pc-pu">/bulan</span></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">RAM</span><span class="pbar-val">4 GB</span></div><div class="pbar-t"><div class="pbar-f" style="width:12.5%"></div></div></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">CPU</span><span class="pbar-val">150%</span></div><div class="pbar-t"><div class="pbar-f" style="width:25%"></div></div></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">NVMe</span><span class="pbar-val">40 GB</span></div><div class="pbar-t"><div class="pbar-f" style="width:20%"></div></div></div>
+        <div class="xray"><div class="xray-in"><div class="xray-t">Hardware · X-Ray</div><div class="xr">CPU: AMD Ryzen 9 7950X</div><div class="xr">MEM: DDR5 ECC 6000MHz</div><div class="xr">SSD: Samsung 990 PRO Gen4</div></div></div>
+        <ul class="pc-feats" id="pf1"><li>4GB DDR5 RAM</li><li>150% CPU Boost</li><li>40GB NVMe Gen4</li><li>5 Player Slot</li><li>Panel Pterodactyl</li><li>Backup Mingguan</li></ul>
+        <a href="https://discord.gg/kalemcloud" target="_blank" class="pc-btn">💬 Beli di Discord</a>
+      </div>
+      <!-- IRON -->
+      <div class="pc feat">
+        <div class="pc-badge">POPULER</div>
+        <div class="pc-tier">PAKET · 002</div><div class="pc-name">Iron</div>
+        <div class="pc-tag" id="pt2">SMP menengah &amp; modpack komunitas.</div>
+        <div class="pc-price"><span class="pc-pv">Rp75K</span><span class="pc-pu">/bulan</span></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">RAM</span><span class="pbar-val">8 GB</span></div><div class="pbar-t"><div class="pbar-f" style="width:25%"></div></div></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">CPU</span><span class="pbar-val">300%</span></div><div class="pbar-t"><div class="pbar-f" style="width:50%"></div></div></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">NVMe</span><span class="pbar-val">80 GB</span></div><div class="pbar-t"><div class="pbar-f" style="width:40%"></div></div></div>
+        <div class="xray"><div class="xray-in"><div class="xray-t">Hardware · X-Ray</div><div class="xr">CPU: AMD Ryzen 9 7950X</div><div class="xr">MEM: DDR5 ECC 6000MHz</div><div class="xr">SSD: Samsung 990 PRO Gen4</div></div></div>
+        <ul class="pc-feats" id="pf2"><li>8GB DDR5 ECC</li><li>300% CPU Dedicated</li><li>80GB NVMe Gen4</li><li>15–25 Player Slot</li><li>Anti-DDoS Game-Layer</li><li>Backup Harian</li><li>Subdomain Gratis</li></ul>
+        <a href="https://discord.gg/kalemcloud" target="_blank" class="pc-btn pr">💬 Beli di Discord</a>
+      </div>
+      <!-- DIAMOND -->
+      <div class="pc">
+        <div class="pc-tier">PAKET · 003</div><div class="pc-name">Diamond</div>
+        <div class="pc-tag" id="pt3">Modded heavy, shader, komunitas besar.</div>
+        <div class="pc-price"><span class="pc-pv">Rp145K</span><span class="pc-pu">/bulan</span></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">RAM</span><span class="pbar-val">16 GB</span></div><div class="pbar-t"><div class="pbar-f" style="width:50%"></div></div></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">CPU</span><span class="pbar-val">450%</span></div><div class="pbar-t"><div class="pbar-f" style="width:75%"></div></div></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">NVMe</span><span class="pbar-val">120 GB</span></div><div class="pbar-t"><div class="pbar-f" style="width:60%"></div></div></div>
+        <div class="xray"><div class="xray-in"><div class="xray-t">Hardware · X-Ray</div><div class="xr">CPU: AMD Ryzen 9 7950X</div><div class="xr">MEM: DDR5 ECC 6000MHz</div><div class="xr">SSD: Samsung 990 PRO Gen4</div></div></div>
+        <ul class="pc-feats" id="pf3"><li>16GB DDR5 ECC</li><li>450% CPU Priority</li><li>120GB NVMe Gen4</li><li>50+ Player Slot</li><li>Dedicated IPv4 Opsional</li><li>Database MariaDB</li><li>Support Prioritas 24/7</li></ul>
+        <a href="https://discord.gg/kalemcloud" target="_blank" class="pc-btn">💬 Beli di Discord</a>
+      </div>
+      <!-- NETHERITE -->
+      <div class="pc">
+        <div class="pc-tier">PAKET · 004</div><div class="pc-name">Netherite</div>
+        <div class="pc-tag" id="pt4">Enterprise-grade, Bungee/Velocity, server publik.</div>
+        <div class="pc-price"><span class="pc-pv">Rp285K</span><span class="pc-pu">/bulan</span></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">RAM</span><span class="pbar-val">32 GB</span></div><div class="pbar-t"><div class="pbar-f" style="width:100%"></div></div></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">CPU</span><span class="pbar-val">600%</span></div><div class="pbar-t"><div class="pbar-f" style="width:100%"></div></div></div>
+        <div class="pbar"><div class="pbar-hd"><span class="pbar-lbl">NVMe</span><span class="pbar-val">200 GB</span></div><div class="pbar-t"><div class="pbar-f" style="width:100%"></div></div></div>
+        <div class="xray"><div class="xray-in"><div class="xray-t">Hardware · X-Ray</div><div class="xr">CPU: AMD Ryzen 9 7950X</div><div class="xr">MEM: DDR5 ECC 6000MHz</div><div class="xr">SSD: Samsung 990 PRO Gen4</div></div></div>
+        <ul class="pc-feats" id="pf4"><li>32GB DDR5 ECC</li><li>600% CPU Priority</li><li>200GB NVMe Gen4</li><li>Unlimited Player Slot</li><li>Dedicated IPv4 + Anti-DDoS</li><li>Proxy Velocity Support</li><li>SLA 99.99% + Engineer</li></ul>
+        <a href="https://discord.gg/kalemcloud" target="_blank" class="pc-btn">💬 Beli di Discord</a>
+      </div>
+    </div>
+    <p class="plans-note reveal">Harga dalam IDR · Pajak sudah termasuk · Upgrade kapan saja · <a href="https://discord.gg/kalemcloud" target="_blank" style="color:var(--cyan);text-decoration:none">Order via Discord →</a></p>
+  </div>
+</section>
+
+<!-- PERFORMANCE -->
+<section id="performance">
+  <div class="perf-bg"></div>
+  <div class="container">
+    <div style="margin-bottom:64px" class="reveal">
+      <div class="label">§ 03 · Infrastruktur</div>
+      <h2 class="sec-title">Performa yang<br/><span class="ac">terukur. Nyata.</span></h2>
+      <p style="max-width:520px;color:var(--muted);margin-top:20px;font-size:15px;line-height:1.7">Setiap milidetik diaudit. Setiap watt dioptimalkan. Datacenter Tier-III dengan telemetri real-time.</p>
+    </div>
+    <div class="mtr-grid reveal">
+      <div class="mc"><svg class="mc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><div class="mc-lbl">Stabilitas TPS</div><div class="mc-val"><span class="mc-n">20.0</span><span class="mc-u">/20</span></div><div class="mc-d">Tick rate konsisten bahkan pada 50+ pemain aktif dengan modpack kompleks.</div></div>
+      <div class="mc"><svg class="mc-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><div class="mc-lbl">Load Chunk</div><div class="mc-val"><span class="mc-n">0.04</span><span class="mc-u">ms</span></div><div class="mc-d">NVMe Gen4 + cache RAM memungkinkan world streaming hampir instan.</div></div>
+      <div class="mc"><svg class="mc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><div class="mc-lbl">Perlindungan DDoS</div><div class="mc-val"><span class="mc-n">2.5</span><span class="mc-u">Tb/s</span></div><div class="mc-d">Proteksi layer game Voxility + TCP SYN filtering otomatis.</div></div>
+      <div class="mc"><svg class="mc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><div class="mc-lbl">Latensi Node</div><div class="mc-val"><span class="mc-n">&lt;8</span><span class="mc-u">ms</span></div><div class="mc-d">Jakarta ID &amp; Singapore SG — peering langsung ke ISP lokal Indonesia.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" style="padding:140px 0;border-top:1px solid var(--border)">
+  <div class="container">
+    <div style="margin-bottom:64px" class="reveal">
+      <div class="label">§ 04 · Fitur</div>
+      <h2 class="sec-title">Semua yang<br/><span class="dim">kamu butuhkan.</span></h2>
+    </div>
+    <div class="feat-grid reveal">
+      <div class="fc"><div class="fc-n">01 / 06</div><svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><div class="fc-name">Panel Pterodactyl</div><div class="fc-desc">Kontrol penuh via web &amp; SFTP. Edit konfigurasi, instal plugin, monitor resource langsung.</div></div>
+      <div class="fc"><div class="fc-n">02 / 06</div><svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><div class="fc-name">One-Click Modpack</div><div class="fc-desc">Instal Forge, Fabric, Paper, Purpur, dan 200+ modpack populer hanya dengan satu klik.</div></div>
+      <div class="fc"><div class="fc-n">03 / 06</div><svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="20 16 20 20 4 20 4 16"/><polyline points="16 8 12 4 8 8"/><line x1="12" y1="4" x2="12" y2="16"/></svg><div class="fc-name">Backup Otomatis</div><div class="fc-desc">Snapshot harian dengan retensi 14 hari. Restore ke versi lama kapan saja tanpa biaya tambahan.</div></div>
+      <div class="fc"><div class="fc-n">04 / 06</div><svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><div class="fc-name">Anti-DDoS Layer 7</div><div class="fc-desc">Proteksi khusus protokol game dengan mitigasi hingga 2.5 Tb/s dan filter bot join otomatis.</div></div>
+      <div class="fc"><div class="fc-n">05 / 06</div><svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><div class="fc-name">Manajemen Versi</div><div class="fc-desc">Ganti versi game kapan saja tanpa kehilangan data, konfigurasi, atau world yang sudah ada.</div></div>
+      <div class="fc"><div class="fc-n">06 / 06</div><svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><div class="fc-name">Dukungan 24/7</div><div class="fc-desc">Tim engineer nyata via Discord. Respons rata-rata 4 menit — bukan bot, bukan skrip.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONI (ganti Network) -->
+<section id="testimoni">
+  <div class="container">
+    <div class="reveal">
+      <div class="label">§ 05 · Testimoni</div>
+      <h2 class="sec-title">Kata mereka<br/><span class="dim">yang sudah pakai.</span></h2>
+      <p style="color:var(--muted);font-size:15px;margin-top:16px;max-width:500px">Lebih dari 500 server aktif. Ini pengalaman nyata dari pelanggan kami.</p>
+    </div>
+    <div class="testi-grid reveal">
+      <div class="testi-card">
+        <div class="testi-game-tag">Minecraft</div>
+        <div class="testi-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+        <div class="testi-text">Server Minecraft SMP kami berjalan sangat lancar, TPS selalu 20 walaupun ada 30 pemain online sekaligus. Harga juga sangat terjangkau!</div>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#00b894,#00cec9)">R</div>
+          <div><div class="testi-name">RafaelGaming_</div><div class="testi-role">Owner SMP Harmony · 30 Player</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-game-tag">FiveM</div>
+        <div class="testi-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+        <div class="testi-text">Server FiveM roleplay kami udah 3 bulan di Kalem Cloud. Latensi rendah, anti-DDoS kuat, dan support-nya cepet banget kalau ada masalah.</div>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#FF6B35,#e17055)">D</div>
+          <div><div class="testi-name">DendyRP</div><div class="testi-role">Owner Server FiveM RP · 60 Slot</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-game-tag">Minecraft</div>
+        <div class="testi-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+        <div class="testi-text">Pindah dari hosting lain ke Kalem Cloud dan bedanya kerasa banget! Chunk loading super cepat, modpack heavy juga ga nge-lag sama sekali.</div>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#6c5ce7,#8B5CF6)">A</div>
+          <div><div class="testi-name">AikoPrime</div><div class="testi-role">Admin Modpack Server · ATM9</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-game-tag">SA:MP</div>
+        <div class="testi-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+        <div class="testi-text">SA:MP server kami jalan mulus dengan 200 player online. Tidak pernah kena serangan DDoS yang sampai down, proteksinya solid.</div>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#F59E0B,#f39c12)">Z</div>
+          <div><div class="testi-name">ZanuriSAMP</div><div class="testi-role">Owner SAMP Roleplay · 200 Slot</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-game-tag">Minecraft</div>
+        <div class="testi-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+        <div class="testi-text">Setup server cepet banget, tinggal order di Discord langsung dibikinin. Panel Pterodactyl-nya mudah dipahami bahkan untuk yang baru mulai.</div>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#00F2FF,#0984e3)">K</div>
+          <div><div class="testi-name">KiranHost</div><div class="testi-role">Pemula · Server Survival Solo</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-game-tag">FiveM</div>
+        <div class="testi-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+        <div class="testi-text">Kalem Cloud recommended banget buat yang mau bikin server FiveM. Harga bersaing, performa oke, dan tim support-nya ramah serta responsif.</div>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#fd79a8,#e84393)">S</div>
+          <div><div class="testi-name">SyntaxFiveM</div><div class="testi-role">Developer FiveM Resources</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="container">
+    <div class="faq-grid">
+      <div class="reveal">
+        <div class="label">§ 06 · FAQ</div>
+        <h2 class="sec-title" style="margin-top:18px">Pertanyaan<br/><span class="dim">yang sering ditanya.</span></h2>
+        <p style="margin-top:18px;font-size:14px;color:var(--muted)">Masih ada pertanyaan?<br/><a href="https://discord.gg/kalemcloud" target="_blank" style="color:var(--cyan);text-decoration:none">Tanya di Discord kami →</a></p>
+      </div>
+      <div class="faq-list reveal">
+        <div class="faq-item open"><button class="faq-q" onclick="toggleFaq(this)"><div class="faq-ql"><span class="faq-num">01</span><span class="faq-txt">Bagaimana cara membeli hosting?</span></div><svg class="faq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><div class="faq-a"><div class="faq-ai">Pilih game dan paket yang kamu mau, lalu klik tombol "Beli di Discord". Kamu akan diarahkan ke server Discord kami untuk proses pemesanan dan pembayaran.</div></div></div>
+        <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><div class="faq-ql"><span class="faq-num">02</span><span class="faq-txt">Berapa lama server aktif setelah bayar?</span></div><svg class="faq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><div class="faq-a"><div class="faq-ai">Rata-rata 5–15 menit setelah pembayaran dikonfirmasi. Tim kami akan setup server dan kirim detail akses via Discord atau email.</div></div></div>
+        <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><div class="faq-ql"><span class="faq-num">03</span><span class="faq-txt">Metode pembayaran apa yang diterima?</span></div><svg class="faq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><div class="faq-a"><div class="faq-ai">QRIS, Transfer Bank (BCA, Mandiri, BNI, BRI), GoPay, OVO, Dana, dan ShopeePay. Semua diproses via Discord.</div></div></div>
+        <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><div class="faq-ql"><span class="faq-num">04</span><span class="faq-txt">Apakah bisa ganti game setelah order?</span></div><svg class="faq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><div class="faq-a"><div class="faq-ai">Bisa! Hubungi support Discord kami dan tim akan bantu ganti game sesuai kebutuhan tanpa biaya tambahan (selama spek server mencukupi).</div></div></div>
+        <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><div class="faq-ql"><span class="faq-num">05</span><span class="faq-txt">Apakah ada garansi uang kembali?</span></div><svg class="faq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><div class="faq-a"><div class="faq-ai">Ya, 3 hari money-back guarantee jika server bermasalah dari sisi kami. Hubungi support Discord untuk klaim refund.</div></div></div>
+        <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><div class="faq-ql"><span class="faq-num">06</span><span class="faq-txt">Bisa instal mod dan plugin sendiri?</span></div><svg class="faq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><div class="faq-a"><div class="faq-ai">Tentu! Akses SFTP penuh + panel file manager. Support Forge, Fabric, Paper, Purpur, resources FiveM, gamemode SA:MP kustom, dan banyak lagi.</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-tl"></div>
+  <div class="container cta-in">
+    <div class="label" style="justify-content:center;margin-bottom:28px">§ 07 · Mulai Sekarang</div>
+    <h2 class="cta-h reveal">Server kamu,<br/><span>menunggu.</span></h2>
+    <p class="cta-sub reveal">Deploy dalam hitungan menit. Proses mudah via Discord. Harga terjangkau untuk semua level.</p>
+    <div class="cta-btns reveal">
+      <a href="#game-select" class="btn-p">
+        Pilih Game Hosting
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+      <a href="https://discord.gg/kalemcloud" target="_blank" class="btn-discord">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.102 18.079.114 18.1.132 18.113a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+        Hubungi Discord
+      </a>
+    </div>
+    <p class="cta-ft">Kalem · Cloud · Game · Hosting · Indonesia · 2024</p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container footer-in">
+    <div class="footer-grid">
+      <div class="fb">
+        <div class="fb-logo">
+          <svg width="44" height="44" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2 12 L2 2 L12 2" stroke="#00F2FF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M40 2 L50 2 L50 12" stroke="#00F2FF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2 40 L2 50 L12 50" stroke="#00F2FF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M50 40 L50 50 L40 50" stroke="#00F2FF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="7" y="7" width="38" height="38" rx="2" stroke="rgba(0,242,255,0.12)" stroke-width="0.5" fill="none"/>
+            <rect x="14" y="12" width="7" height="24" rx="3.5" fill="#8B5CF6"/>
+            <rect x="31" y="12" width="7" height="24" rx="3.5" fill="#8B5CF6"/>
+            <path d="M17.5 20 Q26 10 34.5 20" stroke="#8B5CF6" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M17.5 28 Q26 38 34.5 28" stroke="#7C3AED" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.7"/>
+            <circle cx="26" cy="7" r="2" fill="#00F2FF" opacity="0.9"/>
+          </svg>
+          <div><div class="fb-name">Kalem Cloud</div><div class="fb-sub">Game Hosting · ID</div></div>
+        </div>
+        <p>Hosting game premium untuk komunitas Indonesia. Minecraft, FiveM, SA:MP &amp; game lainnya.</p>
+        <div class="fb-status"><div class="ping-wrap" style="width:8px;height:8px"><div class="ping-dot"></div><div class="ping-ring"></div></div>Semua Sistem Operasional</div>
+      </div>
+      <div><div class="fcol-t">Layanan</div><ul class="flinks"><li><a href="#game-select">Pilih Game</a></li><li><a href="#plans">Paket Hosting</a></li><li><a href="#performance">Performa</a></li><li><a href="#">Status Server</a></li></ul></div>
+      <div><div class="fcol-t">Panduan</div><ul class="flinks"><li><a href="#">Dokumentasi</a></li><li><a href="#">Tutorial Setup</a></li><li><a href="#">Cara Order</a></li><li><a href="#">Blog</a></li></ul></div>
+      <div><div class="fcol-t">Komunitas</div><ul class="flinks"><li><a href="https://discord.gg/kalemcloud" target="_blank">Discord Server</a></li><li><a href="#">Instagram</a></li><li><a href="#">TikTok</a></li><li><a href="#">YouTube</a></li></ul></div>
+      <div><div class="fcol-t">Legal</div><ul class="flinks"><li><a href="#">Syarat &amp; Ketentuan</a></li><li><a href="#">Kebijakan Privasi</a></li><li><a href="#">Kebijakan Refund</a></li><li><a href="#">AUP</a></li></ul></div>
+    </div>
+    <div class="footer-bot">
+      <span>© 2024 Kalem Cloud · Hak Cipta Dilindungi</span>
+      <span>Dibuat dengan Presisi · ID-JKT</span>
+    </div>
+  </div>
+</footer>
+
+<div id="root" style="display:none"></div>
+<script type="module" src="/src/main.jsx"></script>
+
+<script>
+  // Navbar scroll
+  window.addEventListener('scroll',()=>document.getElementById('navbar').classList.toggle('scrolled',scrollY>20));
+
+  // Mobile menu
+  function toggleMob(){ document.getElementById('mobMenu').classList.toggle('open'); }
+  function closeMob(){ document.getElementById('mobMenu').classList.remove('open'); }
+
+  // Game selector
+  const GAME_DATA = {
+    mc: {
+      name:'Minecraft',
+      plans:[
+        { t1:'Server kecil, eksplorasi &amp; survival santai.', f1:['4GB DDR5 RAM','Java &amp; Bedrock Support','40GB NVMe Gen4','Max 5 Player','Panel Pterodactyl','Backup Mingguan'] },
+        { t2:'SMP komunitas, plugin &amp; datapacks.', f2:['8GB DDR5 ECC','300% CPU Dedicated','80GB NVMe Gen4','15–25 Player','Anti-DDoS','Backup Harian + Subdomain'] },
+        { t3:'Modpack berat, shaders, komunitas besar.', f3:['16GB DDR5 ECC','450% CPU Priority','120GB NVMe Gen4','50+ Player','IPv4 Dedicated','Database MariaDB + Support 24/7'] },
+        { t4:'Network server, Bungee, server publik skala besar.', f4:['32GB DDR5 ECC','600% CPU Priority','200GB NVMe Gen4','Unlimited Player','Proxy Velocity','SLA 99.99% + Engineer'] }
+      ]
+    },
+    fivem: {
+      name:'FiveM',
+      plans:[
+        { t1:'Server FiveM kecil, tes resource &amp; development.', f1:['4GB DDR5 RAM','FiveM Artifacts','40GB NVMe Gen4','Max 16 Slot','txAdmin Panel','Backup Mingguan'] },
+        { t2:'Server RP menengah, resource produktif.', f2:['8GB DDR5 ECC','300% CPU Dedicated','80GB NVMe Gen4','32–64 Slot','Anti-DDoS FiveM','Backup Harian + Domain'] },
+        { t3:'Server RP komunitas aktif, banyak resource.', f3:['16GB DDR5 ECC','450% CPU Priority','120GB NVMe Gen4','128 Slot','IPv4 Dedicated','DB MySQL + Support 24/7'] },
+        { t4:'Server RP publik, slot besar, multi-instance.', f4:['32GB DDR5 ECC','600% CPU Priority','200GB NVMe Gen4','256+ Slot','Anti-DDoS Enterprise','SLA 99.99% + Engineer'] }
+      ]
+    },
+    samp: {
+      name:'SA:MP',
+      plans:[
+        { t1:'Server SA:MP kecil, development gamemode.', f1:['4GB DDR5 RAM','SA:MP 0.3.x Support','40GB NVMe Gen4','Max 50 Slot','File Manager','Backup Mingguan'] },
+        { t2:'Server RP/TDM aktif, plugin kustom.', f2:['8GB DDR5 ECC','300% CPU Dedicated','80GB NVMe Gen4','100–200 Slot','Anti-DDoS','Backup Harian + Domain'] },
+        { t3:'Server komunitas besar, banyak pemain aktif.', f3:['16GB DDR5 ECC','450% CPU Priority','120GB NVMe Gen4','300 Slot','IPv4 Dedicated','MySQL + Support 24/7'] },
+        { t4:'Server publik skala nasional.', f4:['32GB DDR5 ECC','600% CPU Priority','200GB NVMe Gen4','500+ Slot','Anti-DDoS Enterprise','SLA 99.99% + Engineer'] }
+      ]
+    },
+    other: {
+      name:'Game Lainnya',
+      plans:[
+        { t1:'Server game indie atau eksperimen kecil.', f1:['4GB DDR5 RAM','Dukungan Multi-Game','40GB NVMe Gen4','Akses SFTP','Panel Pterodactyl','Backup Mingguan'] },
+        { t2:'Rust, ARK, Valheim, CS2, Garry\'s Mod menengah.', f2:['8GB DDR5 ECC','300% CPU Dedicated','80GB NVMe Gen4','Anti-DDoS','Backup Harian','Konsultasi Setup Gratis'] },
+        { t3:'Server game demanding, komunitas aktif.', f3:['16GB DDR5 ECC','450% CPU Priority','120GB NVMe Gen4','IPv4 Dedicated','Database Support','Support Prioritas 24/7'] },
+        { t4:'Multi-game server, infrastruktur enterprise.', f4:['32GB DDR5 ECC','600% CPU Priority','200GB NVMe Gen4','Unlimited Resource','Anti-DDoS Enterprise','SLA 99.99% + Engineer'] }
+      ]
+    }
+  };
+
+  function selectGame(gameKey, el) {
+    // Update active card
+    document.querySelectorAll('.game-card').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+
+    const data = GAME_DATA[gameKey];
+    // Update plans label
+    document.getElementById('plansGameName').textContent = data.name;
+
+    // Update plan descriptions
+    const p = data.plans;
+    ['t1','t2','t3','t4'].forEach((id,i) => {
+      const el2 = document.getElementById('p'+id);
+      if(el2) el2.innerHTML = Object.values(p[i])[0];
+    });
+    ['f1','f2','f3','f4'].forEach((id,i) => {
+      const el3 = document.getElementById('p'+id);
+      if(el3) el3.innerHTML = Object.values(p[i])[1].map(f=>`<li>${f}</li>`).join('');
+    });
+
+    // Scroll to plans
+    document.getElementById('plans').scrollIntoView({behavior:'smooth',block:'start'});
+
+    // Update hint
+    document.getElementById('gameHint').textContent = `Menampilkan paket untuk: ${data.name} ↓`;
+  }
+
+  // FAQ
+  function toggleFaq(btn){
+    const item=btn.closest('.faq-item'), isOpen=item.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(el=>el.classList.remove('open'));
+    if(!isOpen) item.classList.add('open');
+  }
+
+  // Scroll reveal
+  const obs=new IntersectionObserver((es)=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')}),{threshold:.08,rootMargin:'0px 0px -50px 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
